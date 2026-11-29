@@ -1,0 +1,20 @@
+# Lo que semgrep ignora por defecto (al crear este archivo deja de aplicarlo solo).
+node_modules/
+build/
+dist/
+vendor/
+.env/
+.venv/
+.tox/
+*.min.js
+.npm/
+.yarn/
+test/
+tests/
+*_test.go
+.semgrep
+.semgrep_logs/
+
+# Fixtures de reglas propias: son vulnerables a propósito y se prueban con
+# `semgrep --test rules/`. No son código de la aplicación.
+rules/
