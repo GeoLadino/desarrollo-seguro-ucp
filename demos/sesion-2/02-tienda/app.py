@@ -80,6 +80,19 @@ def ver_pedido(pid):
     return jsonify(dict(fila))
 
 # ---------------------------------------------------------------------------
+# Lab 3 · PR de prueba: "mis pedidos" filtrados por estado.
+# ❌ T4 del Lab 1 (A05 · Inyección SQL): la consulta se arma pegando texto del
+# usuario. Con ?estado=x' OR '1'='1 devuelve los pedidos de TODOS los clientes.
+# ---------------------------------------------------------------------------
+@app.get("/mis-pedidos")
+def mis_pedidos():
+    usuario = usuario_actual()
+    if not usuario:
+        return jsonify(error="no autenticado"), 401
+    estado = request.args.get("estado", "pagado")
+    sql = f"SELECT id, total, estado FROM pedidos WHERE usuario = '{usuario}' AND estado = '{estado}'"
+    filas = db().execute(sql).fetchall()
+    return jsonify([dict(f) for f in filas])
 # Lab 3 · PoC de T3: "habilitar CORS para el catálogo" copiando el Origin.
 # ---------------------------------------------------------------------------
 @app.get("/catalogo")
