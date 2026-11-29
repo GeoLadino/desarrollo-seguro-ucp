@@ -84,10 +84,13 @@ def ver_pedido(pid):
 # ---------------------------------------------------------------------------
 @app.get("/catalogo")
 def catalogo():
+    
     filas = db().execute("SELECT id, nombre, precio FROM productos WHERE visible = 1").fetchall()
     resp = jsonify([dict(f) for f in filas])
-    resp.headers["Access-Control-Allow-Origin"] = request.headers.get("Origin", "*")
-    resp.headers["Access-Control-Allow-Credentials"] = "true"
+    origen = request.headers.get("Origin")
+    if origen in {"https://tienda.ucp.edu.co"}:
+        resp.headers["Access-Control-Allow-Origin"] = origen
+    resp.headers["Vary"] = "Origin"
     return resp
 
 
