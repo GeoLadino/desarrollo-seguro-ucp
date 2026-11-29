@@ -1,0 +1,52 @@
+# =============================================================================
+# Lab 3 · Codify — la amenaza T3 del Lab 1, vuelta regla.
+#
+# Amenaza (Lab 1, Tienda UCP · STRIDE: Information disclosure · riesgo Alto):
+#   "A02 · CORS refleja cualquier origen con credenciales: cualquier sitio que
+#    visite el cliente puede leer sus pedidos usando su sesión."
+# Requisito: lista blanca explícita de orígenes y Vary: Origin; nunca reflejar
+#   el Origin recibido. ASVS 5.0 V3 (seguridad del frontend web: CORS).
+#
+# El patrón, no el bug: cualquier respuesta que copie la cabecera Origin de la
+# petición en Access-Control-Allow-Origin sin comprobarla contra una lista blanca.
+#
+# Prueba:  semgrep --test rules/      (fixture: rules/tienda-cors.py)
+# Severidad ERROR = el gate de Auditgate bloquea el PR si aparece un caso NUEVO.
+# =============================================================================
+rules:
+  - id: tienda.cors.origen-reflejado
+    languages: [python]
+    severity: ERROR
+    message: >-
+      CORS refleja el Origin de la petición en Access-Control-Allow-Origin sin
+      validarlo: cualquier sitio puede leer las respuestas con la sesión del
+      usuario (más grave si además se envía Access-Control-Allow-Credentials).
+      Compare el origen contra una lista blanca explícita
+      (if origen in ORIGENES_PERMITIDOS: ...) y agregue Vary: Origin.
+    metadata:
+      cwe: "CWE-942: Permissive Cross-domain Policy with Untrusted Domains"
+      owasp: "A02:2025 - Security Misconfiguration"
+      asvs: "5.0 V3 (CORS: origen fijo o validado contra lista blanca)"
+      amenaza: "Lab 1 · T3 · A02 CORS refleja cualquier origen con credenciales"
+      origen: "Find: demos/sesion-2/02-tienda/app.py#cabeceras"
+    patterns:
+      - pattern-either:
+          # 1) El Origin se guarda en una variable y luego se copia en la cabecera.
+          - patterns:
+              - pattern-inside: |
+                  $ORIGEN = request.headers.get("Origin", ...)
+                  ...
+              - pattern: $RESP.headers["Access-Control-Allow-Origin"] = $ORIGEN
+          - patterns:
+              - pattern-inside: |
+                  $ORIGEN = request.headers["Origin"]
+                  ...
+              - pattern: $RESP.headers["Access-Control-Allow-Origin"] = $ORIGEN
+          # 2) El Origin se copia directamente, sin variable intermedia.
+          - pattern: $RESP.headers["Access-Control-Allow-Origin"] = request.headers.get("Origin", ...)
+          - pattern: $RESP.headers["Access-Control-Allow-Origin"] = request.headers["Origin"]
+      # El control: si la asignación está dentro de un if que comprueba el
+      # origen contra una colección (lista blanca), NO es un hallazgo.
+      - pattern-not-inside: |
+          if <... $X in $LISTA_BLANCA ...>:
+              ...
