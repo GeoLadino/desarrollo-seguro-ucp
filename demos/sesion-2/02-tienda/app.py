@@ -93,6 +93,19 @@ def mis_pedidos():
     sql = f"SELECT id, total, estado FROM pedidos WHERE usuario = '{usuario}' AND estado = '{estado}'"
     filas = db().execute(sql).fetchall()
     return jsonify([dict(f) for f in filas])
+# Lab 3 · PoC de T3: "habilitar CORS para el catálogo" copiando el Origin.
+# ---------------------------------------------------------------------------
+@app.get("/catalogo")
+def catalogo():
+    
+    filas = db().execute("SELECT id, nombre, precio FROM productos WHERE visible = 1").fetchall()
+    resp = jsonify([dict(f) for f in filas])
+    origen = request.headers.get("Origin")
+    if origen in {"https://tienda.ucp.edu.co"}:
+        resp.headers["Access-Control-Allow-Origin"] = origen
+    resp.headers["Vary"] = "Origin"
+    return resp
+
 
 # ---------------------------------------------------------------------------
 # KATA A05 · Inyección SQL
